@@ -1,0 +1,140 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>کاتەکانی بانگ - قەڵادزێ</title>
+    <script src="https://cdn.jsdelivr.net/npm/adhan@4.0.2/dist/Adhan.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: linear-gradient(rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75)), 
+                        url('https://images.unsplash.com/photo-1542662565-7e4b66bae529?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .islamic-card {
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(15px);
+            border: 2px solid #eab308;
+            box-shadow: 0 0 40px rgba(234, 179, 8, 0.2);
+        }
+        .active-prayer {
+            background: rgba(234, 179, 8, 0.15) !important;
+            border: 1px solid #eab308 !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="islamic-card p-8 rounded-[2.5rem] w-full max-w-md m-4 border-t-8 border-yellow-500">
+        <header class="text-center mb-8">
+            <div class="text-yellow-500 text-5xl mb-3">🌙</div>
+            <h1 class="text-2xl font-bold text-yellow-500">کاتەکانی بانگ - قەڵادزێ</h1>
+            <p class="text-gray-400 text-sm mt-1">دەڤەری پشدەر</p>
+            <p id="current-date" class="text-emerald-400 text-sm mt-2 font-bold"></p>
+        </header>
+
+        <div id="prayer-list" class="space-y-3">
+            </div>
+
+        <div class="mt-8 space-y-4">
+            <select id="voiceSelect" class="w-full bg-slate-800 text-white border border-yellow-500/30 rounded-xl p-3 outline-none focus:border-yellow-500">
+                <option value="https://ia800204.us.archive.org/17/items/TvQuran.com__Azan/TvQuran.com__02_azan.mp3">بانگی کوردی</option>
+                <option value="https://ia800204.us.archive.org/17/items/TvQuran.com__Azan/TvQuran.com__01_azan.mp3">بانگی مەککە</option>
+                <option value="https://www.islamcan.com/audio/azan/azan3.mp3">بانگی ئەقسا</option>
+            </select>
+            
+            <button onclick="toggleAzan()" id="btnPlay" class="w-full bg-yellow-500 hover:bg-yellow-600 text-slate-900 font-bold py-4 rounded-2xl transition-all transform active:scale-95 shadow-lg">
+                تاقیکردنەوەی دەنگ 🔊
+            </button>
+        </div>
+
+        <p class="text-[10px] text-center text-gray-500 mt-6 tracking-widest">بەپێی ئاسۆی قەڵادزێ و دەوروبەری</p>
+    </div>
+
+    <script>
+        const audio = new Audio();
+        let isPlaying = false;
+
+        // پۆتانەکانی وردی قەڵادزێ
+        const QALADZA_COORDS = { lat: 36.1892, lng: 45.1181 };
+
+        function updatePrayers() {
+            const date = new Date();
+            const coordinates = new adhan.Coordinates(QALADZA_COORDS.lat, QALADZA_COORDS.lng);
+            const params = adhan.CalculationMethod.MuslimWorldLeague();
+            params.madhab = adhan.Madhab.Shafi;
+            
+            const prayerTimes = new adhan.PrayerTimes(coordinates, date, params);
+            
+            document.getElementById('current-date').innerText = date.toLocaleDateString('ku-IQ', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+
+            const prayers = [
+                { id: 'fajr', name: "بەیانی", time: prayerTimes.fajr },
+                { id: 'dhuhr', name: "نیوەڕۆ", time: prayerTimes.dhuhr },
+                { id: 'asr', name: "عەسر", time: prayerTimes.asr },
+                { id: 'maghrib', name: "مەغریب", time: prayerTimes.maghrib },
+                { id: 'isha', name: "عیشا", time: prayerTimes.isha }
+            ];
+
+            const currentPrayer = prayerTimes.currentPrayer();
+            const listContainer = document.getElementById('prayer-list');
+            listContainer.innerHTML = '';
+
+            prayers.forEach(p => {
+                const isCurrent = (currentPrayer === p.id);
+                const timeStr = p.time.toLocaleTimeString('ku-IQ', { hour: '2-digit', minute: '2-digit' });
+                
+                listContainer.innerHTML += `
+                    <div class="flex justify-between items-center p-4 rounded-2xl bg-white/5 border border-transparent ${isCurrent ? 'active-prayer' : ''}">
+                        <span class="text-lg ${isCurrent ? 'text-yellow-500 font-bold' : 'text-gray-200'}">${p.name}</span>
+                        <span class="text-xl font-bold ${isCurrent ? 'text-yellow-500' : 'text-white'}">${timeStr}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleAzan() {
+            if (isPlaying) {
+                audio.pause();
+                document.getElementById('btnPlay').innerText = "تاقیکردنەوەی دەنگ 🔊";
+            } else {
+                audio.src = document.getElementById('voiceSelect').value;
+                audio.play();
+                document.getElementById('btnPlay').innerText = "ڕاگرتن ⏹";
+            }
+            isPlaying = !isPlaying;
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            const coordinates = new adhan.Coordinates(QALADZA_COORDS.lat, QALADZA_COORDS.lng);
+            const params = adhan.CalculationMethod.MuslimWorldLeague();
+            const pt = new adhan.PrayerTimes(coordinates, now, params);
+            
+            const times = [pt.fajr, pt.dhuhr, pt.asr, pt.maghrib, pt.isha];
+            times.forEach(t => {
+                if (now.getHours() === t.getHours() && now.getMinutes() === t.getMinutes() && now.getSeconds() === 0) {
+                    audio.src = document.getElementById('voiceSelect').value;
+                    audio.play();
+                }
+            });
+            if (now.getSeconds() === 0) updatePrayers();
+        }, 1000);
+
+        updatePrayers();
+    </script>
+</body>
+</html>
